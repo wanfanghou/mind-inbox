@@ -79,6 +79,33 @@ button:disabled{opacity:.45;cursor:default}
 .empty{color:var(--muted);font-family:var(--serif);font-size:15px;line-height:1.9;text-align:center;padding:22px 8px}
 .setting{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.7;color:var(--ink2);cursor:pointer}
 .setting input{width:20px;height:20px;accent-color:var(--accent);flex:none;margin-top:2px}
+
+/* statistics view */
+.st-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:10px}
+.st-box{background:var(--card2);border:1px solid var(--line2);border-radius:14px;padding:13px 14px}
+.st-v{font-family:var(--serif);font-size:25px;font-weight:700;color:var(--accent);line-height:1.15;word-break:break-word}
+.st-k{font-size:12px;color:var(--muted);margin-top:4px;letter-spacing:.06em}
+.st-sub{font-size:12px;color:var(--ink2);margin-top:3px;line-height:1.55}
+.st-h{font-family:var(--serif);font-size:15.5px;font-weight:700;letter-spacing:.12em;margin:20px 0 11px}
+.st-row{display:grid;grid-template-columns:minmax(74px,118px) 1fr auto;gap:9px;align-items:center;margin:8px 0;font-size:13px}
+.st-lab{color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st-track{height:10px;background:var(--line2);border-radius:999px;overflow:hidden}
+.st-fill{height:100%;min-width:2px;border-radius:999px;background:linear-gradient(90deg,#c97b3f,var(--accent))}
+.st-num{color:var(--muted);font-size:12.5px;white-space:nowrap}
+.st-cols{display:flex;align-items:flex-end;gap:2px;height:92px;padding-top:6px;border-bottom:1px dashed var(--line)}
+.st-col{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;min-width:0}
+.st-colbar{background:linear-gradient(180deg,#c24534,var(--accent-deep));border-radius:3px 3px 0 0;min-height:2px}
+.st-colbar.zero{background:var(--line2)}
+.st-xlab{display:flex;gap:2px;margin-top:5px}
+.st-xlab span{flex:1;min-width:0;text-align:center;font-size:10px;color:var(--muted);overflow:hidden;white-space:nowrap}
+.st-note{font-size:12px;color:var(--muted);line-height:1.75;margin-top:14px}
+.st-toggle{display:flex;gap:8px;margin:2px 0 14px}
+.st-chip{padding:7px 16px;border-radius:999px;background:transparent;border:1px solid var(--line);color:var(--ink2);font-size:13.5px}
+.st-chip.on{background:var(--accent);border-color:var(--accent);color:#fdf3e7;font-weight:600}
+.st-listrow{display:flex;gap:10px;align-items:baseline;padding:9px 2px;border-bottom:1px dashed var(--line);font-size:14px}
+.st-listrow:last-child{border-bottom:none}
+.st-listrow .t{flex:1;min-width:0;font-family:var(--serif);line-height:1.5;word-break:break-word}
+.st-listrow .m{flex:none;color:var(--muted);font-size:12.5px;white-space:nowrap}
 footer{text-align:center;color:var(--muted);font-size:12px;letter-spacing:.3em;margin-top:30px;font-family:var(--serif)}
 #updateBanner{position:fixed;left:50%;transform:translateX(-50%);z-index:90;
   bottom:calc(18px + env(safe-area-inset-bottom));background:var(--ink);color:var(--paper);
@@ -153,6 +180,10 @@ footer{text-align:center;color:var(--muted);font-size:12px;letter-spacing:.3em;m
     </div>
     <div id="mapList"></div>
     <div id="status"></div>
+  </div>
+  <div class="card">
+    <h2 style="font-family:var(--serif);font-size:17px;letter-spacing:.14em;margin-bottom:14px">统计</h2>
+    <div id="statsDetail"></div>
   </div>
   <div class="card">
     <label class="setting">
@@ -232,7 +263,7 @@ import { exportImageBlob } from "./vendor/mind-elixir-export.js";
 import { zh_CN } from "./vendor/mind-elixir-i18n.js";
 
 // 每次部署新版时，必须同时更新这里的 BUILD_VERSION 和仓库根目录的 version.json（两者保持一致）。
-const BUILD_VERSION="20261214.1015";
+const BUILD_VERSION="20261214.2048";
 let updateBannerShown=false;
 async function checkForUpdate(){
   if(updateBannerShown)return;
@@ -355,8 +386,100 @@ function fmtTime(ts){
   return sameDay?`今天 ${hh}:${mm}`:`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()} ${hh}:${mm}`;
 }
 
+
+/* ---------- statistics view (read-only, from existing map records) ---------- */
+let statsRange="30";
+window.setStatsRange=r=>{statsRange=r;renderStats();};
+function stBars(rows){
+  const max=Math.max(1,...rows.map(r=>r.value));
+  return rows.map(r=>`<div class="st-row"><div class="st-lab" title="${esc(r.label)}">${esc(r.label)}</div>
+    <div class="st-track"><div class="st-fill" style="width:${Math.round(r.value/max*100)}%"></div></div>
+    <div class="st-num">${esc(r.num)}</div></div>`).join("");
+}
+function stCols(buckets){
+  const max=Math.max(1,...buckets.map(b=>b.value));
+  return `<div class="st-cols">`+buckets.map(b=>
+    `<div class="st-col" title="${esc(b.label)}：${b.value}"><div class="st-colbar${b.value?"":" zero"}" style="height:${Math.max(2,Math.round(b.value/max*100))}%"></div></div>`).join("")+
+    `</div><div class="st-xlab">`+buckets.map(b=>
+    `<span>${b.show?esc(b.short):""}</span>`).join("")+"</div>";
+}
+function maxDepth(node){
+  if(!node)return 0;
+  const kids=node.children||[];
+  return 1+(kids.length?Math.max(...kids.map(maxDepth)):0);
+}
+function renderStats(){
+  const el=$("statsDetail");if(!el)return;
+  const maps=Object.values(data.maps).map(m=>({
+    ...m,nodes:countNodes(m.data&&m.data.nodeData),
+    depth:maxDepth(m.data&&m.data.nodeData)}));
+  if(!maps.length){
+    el.innerHTML='<div class="st-note">还没有导图。新建第一张之后，这里会出现节点统计和最近编辑。</div>';
+    return;
+  }
+  const totalNodes=maps.reduce((a,m)=>a+m.nodes,0);
+  const avg=(totalNodes/maps.length).toFixed(1);
+  const largest=[...maps].sort((a,b)=>b.nodes-a.nodes)[0];
+  const deepest=Math.max(...maps.map(m=>m.depth));
+  const now=Date.now();
+  const createdIn=n=>maps.filter(m=>m.createdAt&&now-m.createdAt<n*86400000).length;
+  const editedIn=n=>maps.filter(m=>m.updatedAt&&now-m.updatedAt<n*86400000).length;
+  const totalEdits=maps.reduce((a,m)=>a+(m.editCount||0),0);
+  const nodeRows=[...maps].sort((a,b)=>b.nodes-a.nodes).slice(0,8)
+    .map(m=>({label:m.title||"未命名",value:m.nodes,num:m.nodes+" 节点 · "+m.depth+" 层"}));
+  let buckets,chartTitle;
+  if(statsRange==="30"){
+    chartTitle="近 30 天每天最后编辑的图数";
+    buckets=[];
+    for(let i=29;i>=0;i--){
+      const d=new Date();d.setDate(d.getDate()-i);
+      const key=d.toDateString();
+      buckets.push({label:(d.getMonth()+1)+"月"+d.getDate()+"日",
+        short:(d.getMonth()+1)+"/"+d.getDate(),show:i===29||i===15||i===0,
+        value:maps.filter(m=>m.updatedAt&&new Date(m.updatedAt).toDateString()===key).length});
+    }
+  }else{
+    chartTitle="每月新建的图（全部）";
+    const byMonth=new Map();
+    for(const m of maps){
+      if(!m.createdAt)continue;
+      const d=new Date(m.createdAt),k=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
+      byMonth.set(k,(byMonth.get(k)||0)+1);
+    }
+    buckets=[...byMonth.entries()].sort().slice(-12)
+      .map(([k,n])=>({label:k,short:k.slice(2).replace("-","/"),show:true,value:n}));
+    if(!buckets.length)buckets=[{label:"暂无",short:"",show:false,value:0}];
+  }
+  const recent=[...maps].sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)).slice(0,5);
+  el.innerHTML=`
+  <div class="st-toggle">
+    <button class="st-chip ${statsRange==="30"?"on":""}" onclick="setStatsRange('30')">近30天</button>
+    <button class="st-chip ${statsRange==="all"?"on":""}" onclick="setStatsRange('all')">全部</button>
+  </div>
+  <div class="st-grid">
+    <div class="st-box"><div class="st-v">${maps.length}</div><div class="st-k">导图</div>
+      <div class="st-sub">近 7 天新建 ${createdIn(7)} · 近 30 天 ${createdIn(30)}</div></div>
+    <div class="st-box"><div class="st-v">${totalNodes}</div><div class="st-k">总节点</div>
+      <div class="st-sub">平均每图 ${avg} 个 · 最深 ${deepest} 层</div></div>
+    <div class="st-box"><div class="st-v" style="font-size:19px;padding-top:4px">${esc(largest.title||"未命名")}</div>
+      <div class="st-k">最大的图</div><div class="st-sub">${largest.nodes} 个节点 · ${largest.depth} 层</div></div>
+    <div class="st-box"><div class="st-v">${editedIn(7)}</div><div class="st-k">近 7 天编辑过的图</div>
+      <div class="st-sub">累计保存 ${totalEdits} 次（自本版起计）</div></div>
+  </div>
+  <div class="st-h">${chartTitle}</div>
+  ${stCols(buckets)}
+  <div class="st-h">节点数排行</div>
+  ${stBars(nodeRows)}
+  <div class="st-h">最近编辑</div>
+  ${recent.map(m=>`<div class="st-listrow"><div class="t" data-open-stats="${m.id}" style="cursor:pointer">${esc(m.title||"未命名")}</div>
+    <div class="m">${m.nodes} 节点 · ${fmtTime(m.updatedAt)}</div></div>`).join("")}
+  <div class="st-note">口径：新建/最后编辑时间从工具启用起一直有记录；但每张图只记最后一次编辑时间、没有历史编辑次数，所以近 30 天图按「最后编辑日」算。累计保存次数从本版（v${BUILD_VERSION}）起开始记，旧图此前的编辑不计。</div>`;
+  el.querySelectorAll("[data-open-stats]").forEach(n=>n.onclick=()=>openMap(n.dataset.openStats));
+}
+
 /* ---------- list view ---------- */
 function renderList(){
+  renderStats();
   const q=$("searchInput").value.trim().toLowerCase();
   const maps=Object.values(data.maps).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
   const shown=maps.filter(m=>{
@@ -388,7 +511,7 @@ function renderList(){
 }
 async function createMap(title,mapData){
   const id=newId(),now=Date.now();
-  const entry={id,title,createdAt:now,updatedAt:now,data:mapData};
+  const entry={id,title,createdAt:now,updatedAt:now,editCount:0,data:mapData};
   setStatus("正在创建…");
   await persist("create mind map: "+title,fresh=>{
     fresh.maps[id]=entry;
@@ -555,7 +678,7 @@ async function saveCurrent(force){
       if(fm&&(fm.updatedAt||0)>base&&!force){
         const e=new Error("conflict");e.conflict=true;throw e;
       }
-      fresh.maps[id]={id,title:snap.title,createdAt:(fm&&fm.createdAt)||now,updatedAt:now,data:snap.data};
+      fresh.maps[id]={id,title:snap.title,createdAt:(fm&&fm.createdAt)||now,updatedAt:now,editCount:((fm&&fm.editCount)||0)+1,data:snap.data};
       delete fresh.deleted[id];
       return fresh;
     });
