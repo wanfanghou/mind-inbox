@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="导图">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f1e7">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171512">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="https://images.weserv.nl/?url=wanfanghou.github.io/mind-inbox/icon.svg&output=png&w=180&h=180">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="stylesheet" href="vendor/mind-elixir.css">
+<title>思维导图</title>
+<style>
+:root{
+  --paper:#f6f1e7;--paper2:#efe7d8;--card:#fffdf7;--card2:#fdf9ef;
+  --ink:#2b2620;--ink2:#5c554a;--muted:#9a9181;--line:#e6dcc8;--line2:#efe6d2;
+  --accent:#b03a2e;--accent-deep:#93301f;--accent-soft:#f6e7e1;--accent-glow:rgba(176,58,46,.14);
+  --shadow:0 1px 2px rgba(84,66,40,.05),0 8px 28px -12px rgba(84,66,40,.18);
+  --shadow-hero:0 2px 4px rgba(84,66,40,.06),0 24px 48px -20px rgba(120,72,40,.35);
+  --serif:"Songti SC","STSong","Noto Serif SC",Georgia,"SimSun",serif;
+  --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --paper:#171512;--paper2:#1d1a16;--card:#211e1a;--card2:#26221d;
+    --ink:#ece4d4;--ink2:#b8ae9c;--muted:#7e7666;--line:#35302a;--line2:#2c2822;
+    --accent:#d96a55;--accent-deep:#e07a63;--accent-soft:#38241f;--accent-glow:rgba(217,106,85,.16);
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px -14px rgba(0,0,0,.55);
+    --shadow-hero:0 2px 4px rgba(0,0,0,.35),0 26px 52px -22px rgba(0,0,0,.7);
+  }
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:var(--sans);color:var(--ink);min-height:100vh;
+  background:radial-gradient(1100px 520px at 85% -8%,var(--accent-glow),transparent 60%),
+  radial-gradient(900px 600px at -10% 12%,rgba(196,154,92,.10),transparent 55%),
+  linear-gradient(180deg,var(--paper),var(--paper2));
+  padding:max(24px,env(safe-area-inset-top)) 16px calc(64px + env(safe-area-inset-bottom));}
+.wrap{max-width:760px;margin:0 auto}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+header{display:flex;align-items:flex-end;gap:14px;margin:4px 2px 22px;animation:rise .5s ease both}
+.seal{flex:none;width:46px;height:46px;border-radius:9px;display:grid;place-items:center;
+  background:linear-gradient(145deg,#c24534,var(--accent-deep));color:#fdf3e7;
+  font-family:var(--serif);font-size:24px;font-weight:700;line-height:1;
+  box-shadow:0 6px 16px -6px rgba(147,48,31,.65),inset 0 1px 0 rgba(255,255,255,.25);transform:rotate(-3deg)}
+h1{font-family:var(--serif);font-size:27px;font-weight:700;letter-spacing:.14em;line-height:1.15}
+.sub{color:var(--muted);font-size:13px;margin-top:5px;letter-spacing:.04em}
+.card{background:linear-gradient(180deg,var(--card),var(--card2));border:1px solid var(--line);
+  border-radius:18px;padding:20px;margin-bottom:16px;box-shadow:var(--shadow);animation:rise .55s ease both}
+input[type=text],input[type=password],textarea{width:100%;border:1px solid var(--line);border-radius:12px;
+  padding:13px 15px;font-size:16px;font-family:inherit;color:var(--ink);background:transparent;outline:none;
+  transition:border-color .18s,box-shadow .18s}
+input::placeholder,textarea::placeholder{color:var(--muted)}
+input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-glow)}
+.row{display:flex;gap:10px;margin-top:12px;align-items:stretch;flex-wrap:wrap}
+.row input{flex:1;min-width:160px}
+button{border:none;border-radius:12px;padding:12px 18px;font-size:15px;cursor:pointer;font-family:inherit;
+  transition:transform .12s,background .18s,opacity .18s;color:var(--ink);background:transparent}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.45;cursor:default}
+.btn-primary{background:linear-gradient(145deg,#c24534,var(--accent-deep));color:#fdf3e7;font-weight:600;letter-spacing:.1em;
+  box-shadow:0 8px 20px -8px rgba(147,48,31,.7),inset 0 1px 0 rgba(255,255,255,.22)}
+.btn-ghost{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.btn-plain{color:var(--muted);padding:6px 8px;font-size:13px;border-radius:8px}
+.btn-plain:hover{color:var(--accent);background:var(--accent-soft)}
+.hidden{display:none!important}
+#setup p{font-size:14px;line-height:1.8;color:var(--ink2);margin-bottom:12px}
+#setupStatus,#status{font-size:13px;color:var(--muted);margin-top:12px;min-height:18px}
+#status.err,#setupStatus.err{color:var(--accent)}
+.mapitem{display:flex;gap:12px;align-items:center;padding:15px 2px;border-bottom:1px dashed var(--line);animation:rise .35s ease backwards}
+.mapitem:last-of-type{border-bottom:none}
+.mapmain{flex:1;min-width:0;cursor:pointer}
+.maptitle{font-family:var(--serif);font-size:18px;font-weight:700;line-height:1.4;word-break:break-word}
+.mapmeta{color:var(--muted);font-size:12.5px;margin-top:3px}
+.maptools{flex:none;display:flex;gap:2px;flex-wrap:wrap;justify-content:flex-end}
+.empty{color:var(--muted);font-family:var(--serif);font-size:15px;line-height:1.9;text-align:center;padding:22px 8px}
+.setting{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.7;color:var(--ink2);cursor:pointer}
+.setting input{width:20px;height:20px;accent-color:var(--accent);flex:none;margin-top:2px}
+footer{text-align:center;color:var(--muted);font-size:12px;letter-spacing:.3em;margin-top:30px;font-family:var(--serif)}
+#updateBanner{position:fixed;left:50%;transform:translateX(-50%);z-index:90;
+  bottom:calc(18px + env(safe-area-inset-bottom));background:var(--ink);color:var(--paper);
+  border-radius:999px;padding:11px 20px;font-size:14px;font-weight:600;letter-spacing:.04em;
+  box-shadow:0 12px 32px -10px rgba(0,0,0,.45);cursor:pointer;white-space:nowrap;animation:rise .4s ease both}
+/* editor */
+#editor{position:fixed;inset:0;z-index:40;background:var(--paper);display:flex;flex-direction:column}
+#toolbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+  padding:max(10px,env(safe-area-inset-top)) 12px 10px;background:linear-gradient(180deg,var(--card),var(--card2));
+  border-bottom:1px solid var(--line);box-shadow:var(--shadow)}
+#toolbar .tbtn{padding:8px 11px;font-size:13.5px;border-radius:9px;color:var(--ink2);white-space:nowrap}
+#toolbar .tbtn:hover{background:var(--accent-soft);color:var(--accent)}
+#toolbar .sep{width:1px;height:20px;background:var(--line);margin:0 3px;flex:none}
+#editorTitle{font-family:var(--serif);font-size:17px;font-weight:700;max-width:32vw;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap;cursor:pointer;padding:6px 4px}
+#saveState{font-size:12.5px;color:var(--muted);white-space:nowrap}
+#saveState.err{color:var(--accent);font-weight:600}
+#map{flex:1;min-height:0;width:100%}
+#map .map-container{font-family:var(--sans)}
+#mobileBar{display:none;gap:6px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));
+  background:linear-gradient(180deg,var(--card),var(--card2));border-top:1px solid var(--line)}
+#mobileBar button{flex:1;padding:12px 4px;font-size:14px;border-radius:11px;background:var(--accent-soft);color:var(--accent);font-weight:600}
+@media (max-width:760px){
+  #mobileBar{display:flex}
+  #toolbar .desk{display:none}
+  #editorTitle{max-width:38vw}
+}
+#outlinePanel{position:fixed;inset:0;z-index:60;background:rgba(30,24,18,.45);display:grid;place-items:center;padding:16px}
+#outlineCard{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow-hero);
+  width:min(680px,100%);max-height:92vh;display:flex;flex-direction:column;padding:20px}
+#outlineCard h2{font-family:var(--serif);font-size:17px;letter-spacing:.12em;margin-bottom:6px}
+#outlineCard p{font-size:13px;color:var(--muted);line-height:1.7;margin-bottom:12px}
+#outlineText{flex:1;min-height:300px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;line-height:1.65;resize:vertical}
+.menuwrap{position:relative}
+#exportMenu{position:absolute;right:0;top:calc(100% + 6px);z-index:70;background:var(--card);
+  border:1px solid var(--line);border-radius:13px;box-shadow:var(--shadow-hero);padding:6px;min-width:190px}
+#exportMenu button{display:block;width:100%;text-align:left;padding:10px 12px;font-size:14px;border-radius:9px;color:var(--ink)}
+#exportMenu button:hover{background:var(--accent-soft);color:var(--accent)}
+#conflictBar{background:var(--accent-soft);color:var(--accent-deep);font-size:13.5px;line-height:1.6;
+  padding:10px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#conflictBar button{padding:6px 12px;font-size:13px;border-radius:8px;background:var(--card);color:var(--accent);font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap" id="listView">
+<header>
+  <div class="seal">思</div>
+  <div>
+    <h1>思维导图</h1>
+    <div class="sub">回车长出新枝 · 数据存在你的私有仓库 mind-data 里</div>
+  </div>
+</header>
+
+<div class="card hidden" id="setup">
+  <p>需要一个 GitHub 访问令牌（fine-grained token），只授权 <b>mind-data</b> 这一个仓库的 Contents 读写。令牌只存在这台设备的浏览器里，不会上传到任何地方。如果你已经有给碎片/图片/五件事工具用的令牌，把它编辑一下、勾上 mind-data，就能用同一个。</p>
+  <p>新生成的方法：GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token。Repository access 选 <b>Only select repositories → mind-data</b>；Permissions 里 <b>Contents 选 Read and write</b>，其余不动；过期时间选长一点（比如 1 年）。</p>
+  <input type="password" id="tokenInput" placeholder="粘贴令牌（github_pat_ 开头）" autocomplete="off">
+  <div class="row"><button class="btn-primary" id="connectBtn">连接</button></div>
+  <div id="setupStatus"></div>
+</div>
+
+<div id="app" class="hidden">
+  <div class="card">
+    <div class="row" style="margin-top:0">
+      <input type="text" id="newTitle" placeholder="新导图的中心主题，比如：论文结构">
+      <button class="btn-primary" id="newBtn">新建</button>
+      <button class="btn-ghost" id="importBtn">导入</button>
+      <input type="file" id="importFile" accept=".json,.md,.markdown,.txt" class="hidden">
+    </div>
+    <div class="row">
+      <input type="text" id="searchInput" placeholder="搜索导图标题或节点文字">
+    </div>
+    <div id="mapList"></div>
+    <div id="status"></div>
+  </div>
+  <div class="card">
+    <label class="setting">
+      <input type="checkbox" id="enterChildToggle">
+      <span><b>回车新增子节点</b>（你的习惯，默认开）<br>
+      开：Enter = 子节点，Shift+Enter = 同级节点，Tab = 子节点。<br>
+      关（MindMaster/XMind 式）：Enter = 同级节点，Shift+Enter = 上方同级，Tab = 子节点。<br>
+      通用：F2/双击编辑，方向键移动，Delete 删除，Ctrl/⌘+Z 撤销，Ctrl/⌘+Enter 加父节点，复制粘贴节点可用。</span>
+    </label>
+    <div class="row">
+      <button class="btn-plain" id="disconnectBtn">断开连接（清除本机令牌）</button>
+    </div>
+  </div>
+</div>
+<footer>思 路 如 枝</footer>
+</div>
+
+<div id="editor" class="hidden">
+  <div id="toolbar">
+    <button class="tbtn" id="backBtn">‹ 列表</button>
+    <div id="editorTitle" title="点击改名（同时改中心主题）"></div>
+    <span id="saveState"></span>
+    <span class="sep desk"></span>
+    <button class="tbtn desk" id="addChildBtn">＋子节点</button>
+    <button class="tbtn desk" id="addSiblingBtn">＋同级</button>
+    <button class="tbtn desk" id="editNodeBtn">编辑</button>
+    <button class="tbtn desk" id="deleteNodeBtn">删除</button>
+    <span class="sep desk"></span>
+    <button class="tbtn desk" id="undoBtn">撤销</button>
+    <button class="tbtn desk" id="redoBtn">重做</button>
+    <button class="tbtn" id="centerBtn">居中</button>
+    <button class="tbtn desk" id="fitBtn">适应屏幕</button>
+    <button class="tbtn desk" id="directionBtn">方向</button>
+    <button class="tbtn" id="outlineBtn">大纲</button>
+    <span class="menuwrap">
+      <button class="tbtn" id="exportBtn">导出 ▾</button>
+      <span id="exportMenu" class="hidden">
+        <button data-export="png">PNG 图片</button>
+        <button data-export="svg">SVG 图片</button>
+        <button data-export="md">Markdown 大纲</button>
+        <button data-export="json">JSON 数据</button>
+      </span>
+    </span>
+  </div>
+  <div id="conflictBar" class="hidden">
+    <span>这张图刚被其他设备修改过，自动保存已暂停，避免覆盖。</span>
+    <button id="conflictReload">加载最新版</button>
+    <button id="conflictOverwrite">用我这版覆盖</button>
+  </div>
+  <div id="map"></div>
+  <div id="mobileBar">
+    <button id="mChild">＋子节点</button>
+    <button id="mSibling">＋同级</button>
+    <button id="mEdit">编辑</button>
+    <button id="mDelete">删除</button>
+    <button id="mUndo">撤销</button>
+  </div>
+</div>
+
+<div id="outlinePanel" class="hidden">
+  <div id="outlineCard">
+    <h2>大纲</h2>
+    <p>Markdown 格式：<code>#</code> 是中心主题，<code>-</code> 缩进表示层级。改完点「应用到导图」。</p>
+    <textarea id="outlineText" spellcheck="false"></textarea>
+    <div class="row">
+      <button class="btn-primary" id="outlineApply">应用到导图</button>
+      <button class="btn-ghost" id="outlineCopy">复制</button>
+      <button class="btn-plain" id="outlineClose">关闭</button>
+    </div>
+  </div>
+</div>
+
+<div id="updateBanner" class="hidden" role="button">有新版本，点此刷新</div>
+<script type="module">
+import MindElixir from "./vendor/mind-elixir.js";
+import { exportImageBlob } from "./vendor/mind-elixir-export.js";
+import { zh_CN } from "./vendor/mind-elixir-i18n.js";
+
+// 每次部署新版时，必须同时更新这里的 BUILD_VERSION 和仓库根目录的 version.json（两者保持一致）。
+const BUILD_VERSION="20261214.1015";
+let updateBannerShown=false;
+async function checkForUpdate(){
+  if(updateBannerShown)return;
+  try{
+    const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});
+    if(!r.ok)return;
+    const d=await r.json();
+    if(d.version&&d.version!==BUILD_VERSION){
+      updateBannerShown=true;
+      const b=document.getElementById("updateBanner");
+      b.classList.remove("hidden");
+      b.onclick=()=>location.replace(location.pathname+"?v="+encodeURIComponent(d.version));
+    }
+  }catch(e){}
+}
+checkForUpdate();
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkForUpdate();});
+window.addEventListener("pageshow",checkForUpdate);
+
+const OWNER="wanfanghou",REPO="mind-data",PATH="maps.json";
+let token=localStorage.getItem("mind_token")||"";
+let data={version:1,maps:{},deleted:{}};
+const $=id=>document.getElementById(id);
+const esc=s=>(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,9);
+function setStatus(msg,err){const el=$("status");el.textContent=msg||"";el.className=err?"err":"";}
+
+/* ---------- GitHub storage: 409-safe read-merge-write ---------- */
+function b64encode(str){const bytes=new TextEncoder().encode(str);let bin="";for(let i=0;i<bytes.length;i+=0x8000)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));return btoa(bin);}
+function b64decode(b64){const bin=atob(b64.replace(/\n/g,""));return new TextDecoder().decode(Uint8Array.from(bin,c=>c.charCodeAt(0)));}
+async function api(method,body){
+  const url=`https://api.github.com/repos/${OWNER}/${REPO}/contents/${PATH}`+(method==="GET"?"?t="+Date.now():"");
+  const r=await fetch(url,{method,cache:"no-store",
+    headers:{Authorization:`Bearer ${token}`,Accept:"application/vnd.github+json","Content-Type":"application/json"},
+    body:body?JSON.stringify(body):undefined});
+  if(!r.ok){const e=new Error("GitHub 返回 "+r.status+(r.status===401?"（令牌无效或过期）":r.status===404?"（仓库或文件不存在，检查令牌是否勾上了 mind-data）":""));e.status=r.status;throw e;}
+  return r.json();
+}
+function normalize(d){
+  if(!d||typeof d!=="object")d={};
+  if(!d.maps||typeof d.maps!=="object")d.maps={};
+  if(!d.deleted||typeof d.deleted!=="object")d.deleted={};
+  for(const[id,ts]of Object.entries(d.deleted)){
+    if(d.maps[id]&&(d.maps[id].updatedAt||0)<=ts)delete d.maps[id];
+  }
+  d.version=1;
+  return d;
+}
+async function fetchFresh(){
+  const d=await api("GET");
+  return{sha:d.sha,data:normalize(JSON.parse(b64decode(d.content)))};
+}
+async function load(){
+  try{
+    const fresh=await fetchFresh();
+    data=fresh.data;
+  }catch(e){
+    if(e.status!==404)throw e;
+    const seed={version:1,maps:{},deleted:{}};
+    await api("PUT",{message:"init mind-data",content:b64encode(JSON.stringify(seed,null,2))});
+    data=seed;
+  }
+  cacheLocal();
+}
+function cacheLocal(){try{localStorage.setItem("mind_cache",JSON.stringify(data));}catch(e){}}
+let writeQueue=Promise.resolve();
+function persist(msg,mutator){
+  const run=()=>writeWithRetry(msg,mutator);
+  const p=writeQueue.then(run,run);
+  writeQueue=p.catch(()=>{});
+  return p;
+}
+// mutator(freshData) 返回新数据，或返回 null 表示无需写；抛 {conflict:true} 表示冲突暂停
+async function writeWithRetry(msg,mutator){
+  for(let attempt=0;attempt<3;attempt++){
+    if(attempt)await new Promise(r=>setTimeout(r,400*attempt));
+    const fresh=await fetchFresh();
+    const next=mutator(JSON.parse(JSON.stringify(fresh.data)));
+    if(next===null){data=fresh.data;cacheLocal();return{noop:true};}
+    try{
+      await api("PUT",{message:msg||"update mind-inbox",content:b64encode(JSON.stringify(next,null,2)),sha:fresh.sha});
+      data=next;cacheLocal();
+      return{noop:false};
+    }catch(e){
+      if(e.status!==409)throw e;
+    }
+  }
+  throw new Error("保存冲突：数据刚被其他设备更新，已自动重试仍未成功，请刷新页面后再试一次。");
+}
+
+/* ---------- map helpers ---------- */
+function countNodes(node){
+  if(!node)return 0;
+  let n=1;
+  for(const c of node.children||[])n+=countNodes(c);
+  return n;
+}
+function collectTopics(node,out){
+  if(!node)return out;
+  out.push(node.topic||"");
+  for(const c of node.children||[])collectTopics(c,out);
+  return out;
+}
+function blankMapData(title){
+  return{nodeData:{id:newId(),topic:title,root:true,children:[
+    {id:newId(),topic:"分支一",children:[]},
+    {id:newId(),topic:"分支二",children:[]}
+  ]},arrows:[],summaries:[],direction:2};
+}
+function regenIds(node){
+  node.id=newId();
+  for(const c of node.children||[])regenIds(c);
+  return node;
+}
+function fmtTime(ts){
+  if(!ts)return"";
+  const d=new Date(ts),now=new Date();
+  const sameDay=d.toDateString()===now.toDateString();
+  const hh=String(d.getHours()).padStart(2,"0"),mm=String(d.getMinutes()).padStart(2,"0");
+  return sameDay?`今天 ${hh}:${mm}`:`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()} ${hh}:${mm}`;
+}
+
+/* ---------- list view ---------- */
+function renderList(){
+  const q=$("searchInput").value.trim().toLowerCase();
+  const maps=Object.values(data.maps).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
+  const shown=maps.filter(m=>{
+    if(!q)return true;
+    if((m.title||"").toLowerCase().includes(q))return true;
+    return collectTopics(m.data&&m.data.nodeData,[]).join("\n").toLowerCase().includes(q);
+  });
+  const el=$("mapList");
+  if(!shown.length){
+    el.innerHTML=`<div class="empty">${maps.length?"没有找到匹配的导图。":"还没有导图。上面输入一个中心主题，点「新建」，然后按回车一路长出枝来。"}</div>`;
+    return;
+  }
+  el.innerHTML=shown.map(m=>`
+    <div class="mapitem">
+      <div class="mapmain" data-open="${m.id}">
+        <div class="maptitle">${esc(m.title||"未命名")}</div>
+        <div class="mapmeta">${countNodes(m.data&&m.data.nodeData)} 个节点 · 更新于 ${fmtTime(m.updatedAt)}</div>
+      </div>
+      <div class="maptools">
+        <button class="btn-plain" data-rename="${m.id}">改名</button>
+        <button class="btn-plain" data-dup="${m.id}">复制</button>
+        <button class="btn-plain" data-del="${m.id}">删除</button>
+      </div>
+    </div>`).join("");
+  el.querySelectorAll("[data-open]").forEach(n=>n.onclick=()=>openMap(n.dataset.open));
+  el.querySelectorAll("[data-rename]").forEach(n=>n.onclick=()=>renameMap(n.dataset.rename));
+  el.querySelectorAll("[data-dup]").forEach(n=>n.onclick=()=>duplicateMap(n.dataset.dup));
+  el.querySelectorAll("[data-del]").forEach(n=>n.onclick=()=>deleteMap(n.dataset.del));
+}
+async function createMap(title,mapData){
+  const id=newId(),now=Date.now();
+  const entry={id,title,createdAt:now,updatedAt:now,data:mapData};
+  setStatus("正在创建…");
+  await persist("create mind map: "+title,fresh=>{
+    fresh.maps[id]=entry;
+    return fresh;
+  });
+  setStatus("");
+  renderList();
+  return id;
+}
+async function renameMap(id){
+  const m=data.maps[id];if(!m)return;
+  const title=prompt("导图名称（同时作为中心主题）",m.title||"");
+  if(title===null||!title.trim())return;
+  const t=title.trim(),now=Date.now();
+  try{
+    await persist("rename mind map",fresh=>{
+      const fm=fresh.maps[id];if(!fm)return null;
+      fm.title=t;fm.updatedAt=now;
+      if(fm.data&&fm.data.nodeData)fm.data.nodeData.topic=t;
+      return fresh;
+    });
+    renderList();
+  }catch(e){setStatus(e.message,true);}
+}
+async function duplicateMap(id){
+  const m=data.maps[id];if(!m)return;
+  const copy=JSON.parse(JSON.stringify(m.data||blankMapData(m.title)));
+  if(copy.nodeData)regenIds(copy.nodeData);
+  copy.arrows=[];copy.summaries=[];
+  try{await createMap((m.title||"未命名")+" 副本",copy);}
+  catch(e){setStatus(e.message,true);}
+}
+async function deleteMap(id){
+  const m=data.maps[id];if(!m)return;
+  if(!confirm(`删除导图「${m.title||"未命名"}」？此操作会同步到所有设备。`))return;
+  try{
+    await persist("delete mind map",fresh=>{
+      delete fresh.maps[id];
+      fresh.deleted[id]=Date.now();
+      return fresh;
+    });
+    renderList();
+  }catch(e){setStatus(e.message,true);}
+}
+
+/* ---------- markdown outline <-> node tree ---------- */
+function nodeToMarkdown(node){
+  const lines=["# "+(node.topic||"未命名")];
+  const walk=(n,depth)=>{
+    for(const c of n.children||[]){
+      lines.push("  ".repeat(depth)+"- "+(c.topic||""));
+      walk(c,depth+1);
+    }
+  };
+  walk(node,0);
+  return lines.join("\n")+"\n";
+}
+function markdownToNode(text){
+  const lines=text.split(/\r?\n/);
+  let root=null;
+  const stack=[]; // {node, level}
+  for(const raw of lines){
+    if(!raw.trim())continue;
+    const heading=raw.match(/^(#{1,6})\s+(.*)$/);
+    const item=raw.match(/^(\s*)[-*+]\s+(.*)$/);
+    let level,topic;
+    if(heading){level=heading[1].length-1;topic=heading[2].trim();}
+    else if(item){level=Math.floor(item[1].replace(/\t/g,"  ").length/2)+1;topic=item[2].trim();}
+    else{level=stack.length?stack[stack.length-1].level:0;topic=raw.trim();}
+    topic=topic.replace(/\*\*(.+?)\*\*/g,"$1").replace(/`(.+?)`/g,"$1");
+    const node={id:newId(),topic,children:[]};
+    if(!root){root=node;root.root=true;stack.push({node,level:0});continue;}
+    if(level===0)level=1;
+    while(stack.length&&stack[stack.length-1].level>=level)stack.pop();
+    const parent=stack.length?stack[stack.length-1].node:root;
+    parent.children.push(node);
+    stack.push({node,level});
+  }
+  if(!root)root={id:newId(),topic:"未命名",root:true,children:[]};
+  root.root=true;
+  return root;
+}
+
+/* ---------- simple SVG export (own layout, rightward tree) ---------- */
+function treeToSvg(root,title){
+  const rowH=34,colW=210,pad=30;
+  let maxDepth=0,rows=0;
+  const measure=(n,depth)=>{
+    maxDepth=Math.max(maxDepth,depth);
+    const kids=n.children||[];
+    if(!kids.length){n._y=rows++;return;}
+    kids.forEach(c=>measure(c,depth+1));
+    n._y=(kids[0]._y+kids[kids.length-1]._y)/2;
+  };
+  const clone=JSON.parse(JSON.stringify(root));
+  measure(clone,0);
+  const W=pad*2+(maxDepth+1)*colW,H=pad*2+Math.max(rows,1)*rowH;
+  const parts=[`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`,
+    `<rect width="${W}" height="${H}" fill="#f6f1e7"/>`,
+    `<title>${esc(title||clone.topic||"")}</title>`];
+  const draw=(n,depth)=>{
+    const x=pad+depth*colW,y=pad+n._y*rowH+rowH/2;
+    for(const c of n.children||[]){
+      const cx=pad+(depth+1)*colW,cy=pad+c._y*rowH+rowH/2;
+      parts.push(`<path d="M ${x+150} ${y} C ${x+180} ${y}, ${cx-30} ${cy}, ${cx} ${cy}" fill="none" stroke="#b03a2e" stroke-width="1.6" opacity="0.65"/>`);
+      draw(c,depth+1);
+    }
+    const isRoot=depth===0;
+    parts.push(`<rect x="${x}" y="${y-14}" width="150" height="28" rx="9" fill="${isRoot?"#b03a2e":"#fffdf7"}" stroke="${isRoot?"#93301f":"#e6dcc8"}"/>`);
+    const label=(n.topic||"").length>16?(n.topic||"").slice(0,16)+"…":(n.topic||"");
+    parts.push(`<text x="${x+10}" y="${y+5}" font-size="13" font-family="sans-serif" fill="${isRoot?"#fdf3e7":"#2b2620"}">${esc(label)}</text>`);
+  };
+  draw(clone,0);
+  parts.push("</svg>");
+  return parts.join("\n");
+}
+function downloadBlob(blob,filename){
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download=filename;
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+const safeName=s=>(s||"mindmap").replace(/[\\/:*?"<>|]/g,"_").slice(0,60)||"mindmap";
+
+/* ---------- editor ---------- */
+const THEME_LIGHT={name:"PaperVermillion",type:"light",
+  palette:["#b03a2e","#c97b3f","#7d8c5c","#4f7a7a","#5b6fa6","#8a5a83","#a67c52","#6b8e6b"],
+  cssVar:{"--main-color":"#2b2620","--main-bgcolor":"#fffdf7","--main-bgcolor-transparent":"rgba(255,253,247,0)",
+    "--color":"#5c554a","--bgcolor":"#f6f1e7","--selected":"#b03a2e","--accent-color":"#b03a2e",
+    "--root-color":"#fdf3e7","--root-bgcolor":"#b03a2e","--root-border-color":"#93301f",
+    "--panel-color":"43,38,32","--panel-bgcolor":"255,253,247","--panel-border-color":"230,220,200"}};
+const THEME_DARK={name:"PaperVermillionDark",type:"dark",
+  palette:["#d96a55","#d99a5f","#9db27e","#6fa3a3","#8296c4","#b07fa8","#c09a6e","#8fb08f"],
+  cssVar:{"--main-color":"#ece4d4","--main-bgcolor":"#26221d","--main-bgcolor-transparent":"rgba(38,34,29,0)",
+    "--color":"#b8ae9c","--bgcolor":"#171512","--selected":"#d96a55","--accent-color":"#d96a55",
+    "--root-color":"#fdf3e7","--root-bgcolor":"#a63a2c","--root-border-color":"#d96a55",
+    "--panel-color":"236,228,212","--panel-bgcolor":"33,30,26","--panel-border-color":"53,48,42"}};
+const darkMq=window.matchMedia("(prefers-color-scheme: dark)");
+let mind=null,currentId=null,lastSyncedUpdatedAt=0,dirty=false,saveTimer=null,conflictPaused=false;
+const enterChild=()=>localStorage.getItem("mind_enter_child")!=="0";
+function setSaveState(msg,err){
+  const el=$("saveState");el.textContent=msg||"";el.className=err?"err":"";
+}
+function currentEntry(){return currentId?data.maps[currentId]:null;}
+function snapshotEntry(){
+  const d=mind.getData();
+  const title=(d.nodeData&&d.nodeData.topic)||"未命名";
+  return{title,data:{nodeData:d.nodeData,arrows:d.arrows||[],summaries:d.summaries||[],direction:mind.direction}};
+}
+function markDirty(){
+  dirty=true;
+  setSaveState("未保存…");
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(()=>saveCurrent(false),1200);
+}
+async function saveCurrent(force){
+  if(!mind||!currentId||conflictPaused&&!force)return;
+  const snap=snapshotEntry(),now=Date.now(),id=currentId,base=lastSyncedUpdatedAt;
+  setSaveState("保存中…");
+  try{
+    await persist("update mind map: "+snap.title,fresh=>{
+      const fm=fresh.maps[id];
+      if(fm&&(fm.updatedAt||0)>base&&!force){
+        const e=new Error("conflict");e.conflict=true;throw e;
+      }
+      fresh.maps[id]={id,title:snap.title,createdAt:(fm&&fm.createdAt)||now,updatedAt:now,data:snap.data};
+      delete fresh.deleted[id];
+      return fresh;
+    });
+    lastSyncedUpdatedAt=now;dirty=false;conflictPaused=false;
+    $("conflictBar").classList.add("hidden");
+    $("editorTitle").textContent=snap.title;
+    setSaveState("已保存 "+fmtTime(now));
+  }catch(e){
+    if(e.conflict){
+      conflictPaused=true;
+      $("conflictBar").classList.remove("hidden");
+      setSaveState("保存暂停（冲突）",true);
+    }else{
+      setSaveState("保存失败："+e.message,true);
+      clearTimeout(saveTimer);
+      saveTimer=setTimeout(()=>saveCurrent(force),6000);
+    }
+  }
+}
+function ensureMind(){
+  if(mind)return mind;
+  mind=new MindElixir({
+    el:"#map",
+    direction:MindElixir.SIDE,
+    toolBar:true,
+    contextMenu:{locale:zh_CN,focus:true,link:true},
+    newTopicName:"新节点",
+    theme:darkMq.matches?THEME_DARK:THEME_LIGHT,
+    keypress:{
+      Enter:e=>{
+        if(e.target&&(e.target.id==="input-box"||e.target.isContentEditable))return;
+        if(e.ctrlKey||e.metaKey){mind.insertParent();return;}
+        if(enterChild()){
+          if(e.shiftKey)mind.insertSibling("after");
+          else mind.addChild();
+        }else{
+          if(e.shiftKey)mind.insertSibling("before");
+          else mind.insertSibling("after");
+        }
+      }
+    }
+  });
+  mind.bus.addListener("operation",op=>{
+    if(!op||op.name==="beginEdit"||op.silent)return;
+    if(currentId)markDirty();
+  });
+  darkMq.addEventListener&&darkMq.addEventListener("change",()=>{
+    if(mind)mind.changeTheme(darkMq.matches?THEME_DARK:THEME_LIGHT);
+  });
+  return mind;
+}
+async function openMap(id){
+  const m=data.maps[id];if(!m)return;
+  currentId=id;lastSyncedUpdatedAt=m.updatedAt||0;dirty=false;conflictPaused=false;
+  $("conflictBar").classList.add("hidden");
+  $("listView").classList.add("hidden");
+  $("editor").classList.remove("hidden");
+  $("editorTitle").textContent=m.title||"未命名";
+  setSaveState("已保存 "+fmtTime(m.updatedAt));
+  const mapData=JSON.parse(JSON.stringify(m.data||blankMapData(m.title||"未命名")));
+  const instance=ensureMind();
+  if(!instance.nodeData){
+    await instance.init(mapData);
+  }else{
+    instance.refresh(mapData);
+    if(instance.clearHistory)instance.clearHistory();
+  }
+  if(mapData.direction!==undefined&&mapData.direction!==instance.direction){
+    instance.direction=mapData.direction;
+    instance.refresh(JSON.parse(JSON.stringify(mapData)));
+  }
+  setTimeout(()=>instance.toCenter(),60);
+}
+async function closeEditor(){
+  clearTimeout(saveTimer);
+  if(dirty&&!conflictPaused)await saveCurrent(false);
+  currentId=null;
+  $("editor").classList.add("hidden");
+  $("listView").classList.remove("hidden");
+  renderList();
+}
+window.addEventListener("beforeunload",e=>{
+  if(currentId&&(dirty||conflictPaused)){e.preventDefault();e.returnValue="";}
+});
+
+/* ---------- wiring ---------- */
+$("searchInput").addEventListener("input",renderList);
+$("newBtn").onclick=async()=>{
+  const title=$("newTitle").value.trim()||"未命名导图";
+  $("newBtn").disabled=true;
+  try{
+    const id=await createMap(title,blankMapData(title));
+    $("newTitle").value="";
+    openMap(id);
+  }catch(e){setStatus(e.message,true);}
+  $("newBtn").disabled=false;
+};
+$("newTitle").addEventListener("keydown",e=>{if(e.key==="Enter")$("newBtn").click();});
+$("importBtn").onclick=()=>$("importFile").click();
+$("importFile").addEventListener("change",async e=>{
+  const file=e.target.files[0];e.target.value="";
+  if(!file)return;
+  try{
+    const text=await file.text();
+    let title=file.name.replace(/\.[^.]+$/,""),mapData;
+    if(/\.json$/i.test(file.name)){
+      const parsed=JSON.parse(text);
+      if(parsed.nodeData){mapData=parsed;title=(parsed.nodeData.topic)||title;}
+      else if(parsed.topic){mapData={nodeData:parsed,arrows:[],summaries:[],direction:2};title=parsed.topic||title;}
+      else if(parsed.data&&parsed.data.nodeData){mapData=parsed.data;title=parsed.title||title;}
+      else throw new Error("无法识别这个 JSON 的结构（需要 Mind Elixir 导出的格式）");
+      if(mapData.nodeData)regenIds(mapData.nodeData);
+      mapData.arrows=mapData.arrows||[];mapData.summaries=mapData.summaries||[];
+      if(mapData.direction===undefined)mapData.direction=2;
+    }else{
+      const root=markdownToNode(text);
+      title=root.topic||title;
+      mapData={nodeData:root,arrows:[],summaries:[],direction:2};
+    }
+    const id=await createMap(title,mapData);
+    openMap(id);
+  }catch(err){setStatus("导入失败："+err.message,true);}
+});
+const toggle=$("enterChildToggle");
+toggle.checked=enterChild();
+toggle.addEventListener("change",()=>{
+  localStorage.setItem("mind_enter_child",toggle.checked?"1":"0");
+});
+$("disconnectBtn").onclick=()=>{
+  if(!confirm("断开连接并清除本机令牌？导图数据仍在你的私有仓库里。"))return;
+  localStorage.removeItem("mind_token");localStorage.removeItem("mind_cache");location.reload();
+};
+$("backBtn").onclick=closeEditor;
+$("editorTitle").onclick=async()=>{
+  const m=currentEntry();if(!m||!mind)return;
+  const title=prompt("导图名称（同时改中心主题）",m.title||"");
+  if(title===null||!title.trim())return;
+  const rootEl=mind.findEle(mind.nodeData.id);
+  if(rootEl)await mind.setNodeTopic(rootEl,title.trim());
+  $("editorTitle").textContent=title.trim();
+  markDirty();
+};
+const needNode=fn=>()=>{if(mind&&mind.currentNode)fn();else setSaveState("先点选一个节点",true);};
+$("addChildBtn").onclick=needNode(()=>mind.addChild());
+$("mChild").onclick=needNode(()=>mind.addChild());
+$("addSiblingBtn").onclick=needNode(()=>mind.insertSibling("after"));
+$("mSibling").onclick=needNode(()=>mind.insertSibling("after"));
+$("editNodeBtn").onclick=needNode(()=>mind.beginEdit());
+$("mEdit").onclick=needNode(()=>mind.beginEdit());
+const deleteSelected=needNode(()=>{
+  if(mind.currentNode&&mind.currentNode.nodeObj.root){setSaveState("中心主题不能删除",true);return;}
+  mind.removeNodes(mind.currentNodes);
+});
+$("deleteNodeBtn").onclick=deleteSelected;
+$("mDelete").onclick=deleteSelected;
+$("undoBtn").onclick=()=>{if(mind){mind.undo();markDirty();}};
+$("mUndo").onclick=()=>{if(mind){mind.undo();markDirty();}};
+$("redoBtn").onclick=()=>{if(mind){mind.redo();markDirty();}};
+$("centerBtn").onclick=()=>mind&&mind.toCenter();
+$("fitBtn").onclick=()=>mind&&mind.scaleFit();
+$("directionBtn").onclick=()=>{
+  if(!mind)return;
+  const order=[2,1,0,3],names={2:"双侧",1:"向右",0:"向左",3:"向下"};
+  const next=order[(order.indexOf(mind.direction)+1)%order.length];
+  mind.direction=next;
+  mind.refresh(mind.getData());
+  setSaveState("布局方向："+names[next]);
+  markDirty();
+};
+$("exportBtn").onclick=e=>{e.stopPropagation();$("exportMenu").classList.toggle("hidden");};
+document.addEventListener("click",()=>$("exportMenu").classList.add("hidden"));
+$("exportMenu").addEventListener("click",async e=>{
+  const kind=e.target.dataset&&e.target.dataset.export;
+  if(!kind||!mind)return;
+  const snap=snapshotEntry(),name=safeName(snap.title);
+  try{
+    if(kind==="png"){
+      setSaveState("正在生成 PNG…");
+      const blob=await exportImageBlob(mind,"png",{watermarkEnabled:false});
+      downloadBlob(blob,name+".png");
+      setSaveState("PNG 已导出");
+    }else if(kind==="svg"){
+      downloadBlob(new Blob([treeToSvg(snap.data.nodeData,snap.title)],{type:"image/svg+xml"}),name+".svg");
+    }else if(kind==="md"){
+      downloadBlob(new Blob([nodeToMarkdown(snap.data.nodeData)],{type:"text/markdown"}),name+".md");
+    }else if(kind==="json"){
+      downloadBlob(new Blob([JSON.stringify(snap.data,null,2)],{type:"application/json"}),name+".json");
+    }
+  }catch(err){setSaveState("导出失败："+err.message,true);}
+});
+$("outlineBtn").onclick=()=>{
+  if(!mind)return;
+  $("outlineText").value=nodeToMarkdown(mind.getData().nodeData);
+  $("outlinePanel").classList.remove("hidden");
+};
+$("outlineClose").onclick=()=>$("outlinePanel").classList.add("hidden");
+$("outlineCopy").onclick=async()=>{
+  try{await navigator.clipboard.writeText($("outlineText").value);setSaveState("大纲已复制");}
+  catch(e){$("outlineText").select();document.execCommand("copy");}
+};
+$("outlineApply").onclick=()=>{
+  if(!mind)return;
+  const root=markdownToNode($("outlineText").value);
+  const d=mind.getData();
+  mind.refresh({nodeData:root,arrows:[],summaries:[],direction:mind.direction});
+  $("editorTitle").textContent=root.topic||"未命名";
+  $("outlinePanel").classList.add("hidden");
+  markDirty();
+  setTimeout(()=>mind.toCenter(),60);
+};
+$("conflictReload").onclick=async()=>{
+  try{
+    const fresh=await fetchFresh();
+    data=fresh.data;cacheLocal();
+    const m=data.maps[currentId];
+    conflictPaused=false;dirty=false;
+    $("conflictBar").classList.add("hidden");
+    if(m){
+      lastSyncedUpdatedAt=m.updatedAt||0;
+      mind.refresh(JSON.parse(JSON.stringify(m.data)));
+      if(mind.clearHistory)mind.clearHistory();
+      $("editorTitle").textContent=m.title||"未命名";
+      setSaveState("已加载最新版 "+fmtTime(m.updatedAt));
+    }
+  }catch(e){setSaveState(e.message,true);}
+};
+$("conflictOverwrite").onclick=()=>saveCurrent(true);
+
+/* ---------- init ---------- */
+async function init(){
+  if(!token){$("setup").classList.remove("hidden");return;}
+  try{
+    await load();
+  }catch(e){
+    const cached=JSON.parse(localStorage.getItem("mind_cache")||"null");
+    if(cached){data=normalize(cached);}
+    else{
+      $("setup").classList.remove("hidden");
+      const s=$("setupStatus");s.textContent=e.message;s.className="err";
+      return;
+    }
+    setTimeout(()=>setStatus("暂时连不上 GitHub，先看本机缓存；保存会在恢复后重试。"+e.message,true),0);
+  }
+  $("setup").classList.add("hidden");
+  $("app").classList.remove("hidden");
+  renderList();
+}
+$("connectBtn").onclick=async()=>{
+  const t=$("tokenInput").value.trim();
+  if(!t)return;
+  token=t;
+  const s=$("setupStatus");s.className="";s.textContent="正在连接…";
+  try{
+    await load();
+    localStorage.setItem("mind_token",token);
+    $("setup").classList.add("hidden");
+    $("app").classList.remove("hidden");
+    renderList();
+  }catch(e){
+    token="";
+    s.textContent=e.message;s.className="err";
+  }
+};
+$("tokenInput").addEventListener("keydown",e=>{if(e.key==="Enter")$("connectBtn").click();});
+init();
+</script>
+</body>
+</html>
